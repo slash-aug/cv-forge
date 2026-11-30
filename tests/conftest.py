@@ -1,6 +1,15 @@
+import os
+
 import pytest
 
 from cvforge.config import load_config
+
+
+@pytest.fixture(autouse=True)
+def _no_inherited_git_env(monkeypatch):
+    """A git hook can export GIT_DIR, which would point a test's git calls at the real repo."""
+    for name in [n for n in os.environ if n.startswith("GIT_")]:
+        monkeypatch.delenv(name)
 
 
 @pytest.fixture(scope="session")
