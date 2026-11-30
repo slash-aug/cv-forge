@@ -488,6 +488,8 @@ def test_salary_json_has_local_and_brl_breakdown(env, capsys):
     ("Tech Lead, Payments", "senior"),
     ("Sr. Developer", "senior"),
     ("Jr. Developer", "junior"),
+    ("Desenvolvedor de Software Júnior", "junior"),
+    ("Desenvolvedor Sênior", "senior"),
     ("Full-Stack Intern", "junior"),
     ("Software Developer: Evaluate an AI Coding Assistant", "mid"),
 ])
