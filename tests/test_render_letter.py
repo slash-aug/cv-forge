@@ -106,10 +106,16 @@ CV_FONTS = {"Lato-Reg.ttf", "Lato-Bol.ttf", "Lato-RegIta.ttf", "Lato-BolIta.ttf"
 def test_cover_class_uses_only_the_cv_fonts():
     import re
 
-    cls = (ASSETS_DIR / "cover.cls").read_text()
-    assert "Raleway" not in cls
-    used = set(re.findall(r"Lato-[A-Za-z]+", cls))
+    assert "Raleway" not in (ASSETS_DIR / "cover.cls").read_text()
+    used = set(re.findall(r"Lato-[A-Za-z]+", (ASSETS_DIR / "cvfonts.sty").read_text()))
     assert used and {f"{u}.ttf" for u in used} <= CV_FONTS, used
+
+
+def test_cover_class_shares_the_cv_font_choice():
+    cls = (ASSETS_DIR / "cover.cls").read_text()
+    assert r"\RequirePackage{cvfonts}" in cls
+    # Commands use the two families chosen at the top, never a file of their own.
+    assert r"\fontspec[" not in cls
 
 
 def test_letter_paragraphs_are_justified_without_hyphenation():
@@ -121,7 +127,7 @@ def test_letter_paragraphs_are_justified_without_hyphenation():
 
 
 @pytest.mark.latex
-def test_compiled_letter_matches_cv_fonts_and_keeps_words_whole(cfg):
+def test_compiled_letter_matches_cv_fonts_and_keeps_words_whole(cfg, expected_fonts, pdf_fonts):
     from pypdf import PdfReader
 
     from cvforge.build import compile_tex
@@ -133,11 +139,8 @@ def test_compiled_letter_matches_cv_fonts_and_keeps_words_whole(cfg):
     t = {**T, "letter": {**T["letter"], "paragraphs": [long]}}
     pdf = compile_tex(render_letter(t, M, today=TODAY), engine=cfg.xelatex,
                       build_dir=cfg.build_dir / "test", jobname="letter_fonts", assets=ASSETS_DIR)
-    names = set()
-    for page in PdfReader(pdf).pages:
-        for font in (page["/Resources"].get("/Font") or {}).values():
-            names.add(str(font.get_object()["/BaseFont"]).split("+")[-1])
-    assert names and names <= {"Lato-Regular", "Lato-Bold", "Lato-Italic", "Lato-BoldItalic"}, names
+    names = pdf_fonts(pdf)
+    assert names and names <= expected_fonts(cfg.xelatex), names
     text = PdfReader(pdf).pages[0].extract_text()
     assert not any(line.rstrip().endswith("-") for line in text.splitlines()), text
 
