@@ -16,12 +16,11 @@
 \renewcommand*{\sectionstyle}[1]{{\sectionfont\color{color1}#1}}
 
 \ifpdftex\usepackage[T1]{fontenc}\fi
-% Lato from the bundled OFL fonts (copied into the job dir); moderncv banking uses the sans family.
+% cvfonts.sty picks the family; moderncv banking uses the sans one.
 \usepackage{fontspec}
-\setmainfont{Lato-Reg.ttf}[Path=OpenFonts/fonts/lato/, UprightFont=Lato-Reg.ttf, BoldFont=Lato-Bol.ttf,
-    ItalicFont=Lato-RegIta.ttf, BoldItalicFont=Lato-BolIta.ttf]
-\setsansfont{Lato-Reg.ttf}[Path=OpenFonts/fonts/lato/, UprightFont=Lato-Reg.ttf, BoldFont=Lato-Bol.ttf,
-    ItalicFont=Lato-RegIta.ttf, BoldItalicFont=Lato-BolIta.ttf]
+\usepackage{cvfonts}
+\setmainfont{\cvfontreg}[Path=\cvfontpath, BoldFont=\cvfontbold, ItalicFont=\cvfontita, BoldItalicFont=\cvfontboldita]
+\setsansfont{\cvfontreg}[Path=\cvfontpath, BoldFont=\cvfontbold, ItalicFont=\cvfontita, BoldItalicFont=\cvfontboldita]
 % hyperref is loaded by moderncv in \AtEndPreamble, so configure it there too.
 \AtEndPreamble{\hypersetup{
     colorlinks=true,
@@ -113,6 +112,10 @@
 %% endif
 %% endfor
 }
+
+% moderncv loads microtype, whose font expansion scales each line by its own amount:
+% letter sizes then look uneven.
+\ifdefined\microtypesetup\microtypesetup{expansion=false}\fi
 
 \begin{document}
 

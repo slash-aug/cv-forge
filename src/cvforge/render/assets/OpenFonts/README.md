@@ -1,7 +1,8 @@
 # OpenFonts
 
 Fonts bundled for `cover.cls` (cover letter, compiled with xelatex) and, for Lato,
-the moderncv CV template (compiled with lualatex).
+the moderncv CV template (compiled with lualatex). Both use Lato only when Arial is not
+available (see `../cvfonts.sty`).
 Copied unchanged from the upstream project ai-job-search (MIT),
 `cover_letters/OpenFonts/`.
 

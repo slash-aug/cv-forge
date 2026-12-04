@@ -1,0 +1,11 @@
+% The one font choice for the CV and the cover letter, so both documents match.
+% Arial from the Windows fonts folder when the engine can see it (referenced, never shipped:
+% it is proprietary), else Lato from the bundled OFL fonts.
+\ProvidesPackage{cvfonts}
+\IfFileExists{C:/Windows/Fonts/arial.ttf}{%
+  \def\cvfontpath{C:/Windows/Fonts/}\def\cvfontreg{arial.ttf}\def\cvfontbold{arialbd.ttf}%
+  \def\cvfontita{ariali.ttf}\def\cvfontboldita{arialbi.ttf}%
+}{%
+  \def\cvfontpath{OpenFonts/fonts/lato/}\def\cvfontreg{Lato-Reg.ttf}\def\cvfontbold{Lato-Bol.ttf}%
+  \def\cvfontita{Lato-RegIta.ttf}\def\cvfontboldita{Lato-BolIta.ttf}%
+}

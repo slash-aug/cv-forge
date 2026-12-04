@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import pytest
 
@@ -30,3 +31,25 @@ def discover_master():
                                                     "degreeRecognised": "unknown",
                                                     "soc": ["2136", "2137"]},
                                              "BR": {"status": "citizen"}}}}
+
+
+@pytest.fixture
+def expected_fonts():
+    """Only a Windows engine can open C:/Windows/Fonts; every other setup gets Lato."""
+    def pick(engine: str) -> set[str]:
+        if engine.lower().endswith(".exe") and Path("/mnt/c/Windows/Fonts/arial.ttf").exists():
+            return {"ArialMT", "Arial-BoldMT", "Arial-ItalicMT", "Arial-BoldItalicMT"}
+        return {"Lato-Regular", "Lato-Bold", "Lato-Italic", "Lato-BoldItalic"}
+    return pick
+
+
+@pytest.fixture
+def pdf_fonts():
+    """Font names a PDF uses, without the subset prefix."""
+    def read(pdf) -> set[str]:
+        from pypdf import PdfReader
+
+        return {str(font.get_object()["/BaseFont"]).split("+")[-1]
+                for page in PdfReader(pdf).pages
+                for font in (page["/Resources"].get("/Font") or {}).values()}
+    return read

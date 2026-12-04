@@ -291,21 +291,24 @@ def test_compiled_pt_br_text_layer_keeps_accents(cfg):
 
 
 @pytest.mark.latex
-def test_compiled_cv_is_set_in_lato(cfg):
-    from pypdf import PdfReader
-
+def test_compiled_cv_is_set_in_arial_or_lato(cfg, expected_fonts, pdf_fonts):
     from cvforge.build import compile_tex
 
     if not cfg.lualatex:
         pytest.skip("no lualatex engine")
     pdf = compile_tex(render_cv(T, M), engine=cfg.lualatex,
                       build_dir=cfg.build_dir / "test", jobname="cv_fonts", assets=ASSETS_DIR)
-    names = set()
-    for page in PdfReader(pdf).pages:
-        for font in (page["/Resources"].get("/Font") or {}).values():
-            names.add(str(font.get_object()["/BaseFont"]))
-    assert any("Lato" in n for n in names), names
-    assert not any("LMSans" in n or "LMRoman" in n for n in names), names
+    names = pdf_fonts(pdf)
+    assert names and names <= expected_fonts(cfg.lualatex), names
+
+
+def test_cv_prefers_arial_and_falls_back_to_lato():
+    fonts = (ASSETS_DIR / "cvfonts.sty").read_text()
+    assert r"\IfFileExists{C:/Windows/Fonts/arial.ttf}" in fonts
+    assert "OpenFonts/fonts/lato/" in fonts
+    out = render_cv(T, M)
+    assert r"\usepackage{cvfonts}" in out
+    assert r"\microtypesetup{expansion=false}" in out  # no per-line glyph scaling
 
 
 @pytest.mark.latex
