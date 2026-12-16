@@ -116,14 +116,6 @@ export class Api {
     return r.ok ? { ok: true, value: r.value.entry } : r;
   }
 
-  saveAnswer(slug: string, question: string, answer: string) {
-    return this.getJson<{ saved: true }>(`/answers/${encodeURIComponent(slug)}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, answer }),
-    });
-  }
-
   markApplied(slug: string) {
     return this.getJson<{ status: string }>(`/applied/${encodeURIComponent(slug)}`, { method: "POST" });
   }

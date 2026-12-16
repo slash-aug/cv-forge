@@ -38,7 +38,6 @@ export type Msg =
   | { type: "kit"; slug: string }
   | { type: "pdf"; slug: string; which: "cv" | "letter" }
   | { type: "bank"; q: string; lang: string }
-  | { type: "saveAnswer"; slug: string; question: string; answer: string }
   | { type: "markApplied"; slug: string }
   | { type: "setToken"; token: string };
 

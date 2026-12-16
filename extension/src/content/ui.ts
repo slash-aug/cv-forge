@@ -5,7 +5,6 @@ import type { QuestionSlot, SummaryItem, Target } from "../fill/pagemap";
 // Everything lives in one closed shadow root so page CSS cannot leak in or out.
 // Text is always set with textContent; page-derived strings are never parsed as HTML.
 
-export type SaveResult = { saved: true } | { saved: false; messages: string[] };
 
 interface Ui {
   host: HTMLElement;
@@ -122,7 +121,6 @@ export function showSummary(summary: Summary): void {
 }
 
 const chipFor = new Map<Element, HTMLElement>();
-const offers = new Map<Element, () => void>();
 
 function dropChip(field: Element): void {
   chipFor.get(field)?.remove();
@@ -185,50 +183,6 @@ export function showSuggestion(slot: QuestionSlot, answer: string, onUse: () => 
   field.addEventListener("input", gone);
   chip.append(use);
   placeChip(field, chip);
-}
-
-/**
- * On blur of a highlighted text question that now has text, offers to save the answer.
- * One offer per field: a new call replaces the previous listener, chip and closure.
- */
-export function offerSave(slot: QuestionSlot, onSave: () => Promise<SaveResult>): void {
-  const field = first(slot.el);
-  if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
-  offers.get(field)?.();
-  const unbind = (): void => {
-    field.removeEventListener("blur", onBlur);
-    offers.delete(field);
-  };
-  const onBlur = (): void => {
-    if (!field.hasAttribute("data-cvforge-reason") || field.value.trim() === "") return;
-    const chip = el("div", undefined, "chip");
-    const save = el("button", "Save answer");
-    const msgs = el("div");
-    save.addEventListener("click", async () => {
-      save.disabled = true;
-      let res: SaveResult;
-      try {
-        res = await onSave();
-      } catch {
-        res = { saved: false, messages: [errorText({ kind: "internal" })] };
-      }
-      if (res.saved) {
-        unbind();
-        chip.replaceChildren(el("span", "Saved"));
-        setTimeout(() => (chipFor.get(field) === chip ? dropChip(field) : chip.remove()), 2000);
-        return;
-      }
-      save.disabled = false;
-      msgs.replaceChildren(...res.messages.map((m) => el("div", m)));
-    });
-    chip.append(save, msgs);
-    placeChip(field, chip);
-  };
-  field.addEventListener("blur", onBlur);
-  offers.set(field, () => {
-    unbind();
-    dropChip(field);
-  });
 }
 
 /** Prompt shown once the form was sent; onMark runs only on click and says what to show. */

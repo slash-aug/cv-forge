@@ -33,9 +33,8 @@ test("every request carries X-CVForge-Token and targets 127.0.0.1", async () => 
   await a.jobs();
   await a.match("https://x.example/a", "greenhouse", "9");
   await a.bank("why us", "en");
-  await a.saveAnswer("s", "q", "a");
   await a.markApplied("s");
-  expect(f).toHaveBeenCalledTimes(6);
+  expect(f).toHaveBeenCalledTimes(5);
   for (const [url, init] of f.mock.calls) {
     expect(String(url).startsWith("http://127.0.0.1:47321/")).toBe(true);
     expect(new Headers(init.headers).get("X-CVForge-Token")).toBe("tok");
@@ -43,7 +42,6 @@ test("every request carries X-CVForge-Token and targets 127.0.0.1", async () => 
   expect(String(f.mock.calls[2][0])).toContain("url=https%3A%2F%2Fx.example%2Fa");
   expect(String(f.mock.calls[2][0])).toContain("job_id=9");
   expect(f.mock.calls[4][1].method).toBe("POST");
-  expect(JSON.parse(f.mock.calls[4][1].body)).toEqual({ question: "q", answer: "a" });
 });
 
 test("kit parses", async () => {
@@ -89,9 +87,9 @@ test("403 linkedin maps to linkedin, other 403 stays http", async () => {
   });
 });
 
-test("422 audit keeps its body", async () => {
+test("an error response keeps its body", async () => {
   const body = { error: "audit", findings: [{ kind: "number", ref: "9", message: "m" }] };
-  const r = await api(vi.fn().mockResolvedValue(json(body, 422))).saveAnswer("s", "q", "a");
+  const r = await api(vi.fn().mockResolvedValue(json(body, 422))).markApplied("s");
   expect(r).toEqual({ ok: false, error: { kind: "http", status: 422, body } });
 });
 
