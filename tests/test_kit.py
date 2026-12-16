@@ -82,6 +82,8 @@ def test_html_has_no_external_resources():
     assert "http" not in template
     assert 'href="https://jobs.example.com/senior/apply"' in page
     assert 'href="Ana_Exemplo_CV_Example_Corp.pdf"' in page
+    links = re.findall(r'<a href="(?:https://jobs|Ana_)[^>]*>', page)
+    assert links and all('target="_blank"' in a and 'rel="noopener noreferrer"' in a for a in links)
     assert "Cover_Letter" not in page
 
 

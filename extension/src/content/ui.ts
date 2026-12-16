@@ -1,6 +1,5 @@
 import { errorText } from "../shared/messages";
-import type { Summary } from "../fill/engine";
-import type { QuestionSlot, SummaryItem, Target } from "../fill/pagemap";
+import type { QuestionSlot, Target } from "../fill/pagemap";
 
 // Everything lives in one closed shadow root so page CSS cannot leak in or out.
 // Text is always set with textContent; page-derived strings are never parsed as HTML.
@@ -9,7 +8,6 @@ import type { QuestionSlot, SummaryItem, Target } from "../fill/pagemap";
 interface Ui {
   host: HTMLElement;
   bar: HTMLElement;
-  summary: HTMLElement;
   applied: HTMLElement;
   chips: HTMLElement;
 }
@@ -23,9 +21,6 @@ button{cursor:pointer;border:1px solid var(--border);background:var(--bg-button)
 button:disabled{opacity:.6;cursor:default}
 .dock.framed{position:absolute;top:16px;bottom:auto}
 .panel{background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:8px;padding:10px;max-height:60vh;overflow:auto;width:100%}
-.panel h3{margin:8px 0 4px;font-weight:600}
-.panel .item{display:block;width:100%;text-align:left;background:var(--bg-raised);color:var(--fg);border:0;margin:2px 0;padding:4px 6px}
-.panel .note{color:var(--fg-muted)}
 .chips{position:absolute;top:0;left:0;z-index:2147483647}
 .chip{position:absolute;white-space:nowrap;background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:6px;padding:4px;display:flex;gap:6px;align-items:center}
 .chip button{padding:3px 8px}
@@ -65,8 +60,8 @@ function ensure(): Ui {
   // In a frame the page often stretches the frame to the form's full height, so a fixed
   // bottom corner is the end of the form: the framed dock sits at the frame's top instead.
   dock.classList.toggle("framed", isFramed(window));
-  const parts = { bar: el("div"), summary: el("div"), applied: el("div"), chips: el("div", undefined, "chips") };
-  dock.append(parts.bar, parts.summary, parts.applied);
+  const parts = { bar: el("div"), applied: el("div"), chips: el("div", undefined, "chips") };
+  dock.append(parts.bar, parts.applied);
   root.append(style, dock, parts.chips);
   document.documentElement.append(host);
   ui = { host, ...parts };
@@ -84,40 +79,6 @@ export function showButton(label: string, onClick: () => void, disabled: boolean
   b.disabled = disabled;
   b.addEventListener("click", () => onClick());
   ensure().bar.replaceChildren(b);
-}
-
-function focusItem(item: SummaryItem): void {
-  const target = item.el;
-  if (!target) return;
-  target.scrollIntoView({ block: "center" });
-  if (target instanceof HTMLElement) target.focus();
-}
-
-const GROUPS: [keyof Summary, string][] = [
-  ["filled", "Filled"],
-  ["guessed", "Guessed (check these)"],
-  ["attached", "Attached"],
-  ["suggested", "Suggested"],
-  ["needsYou", "Needs you"],
-];
-
-export function showSummary(summary: Summary): void {
-  const panel = el("div", undefined, "panel");
-  for (const [key, title] of GROUPS) {
-    const items = summary[key];
-    panel.append(el("h3", `${title} (${items.length})`));
-    for (const item of items) {
-      const row = el("button", item.label, "item");
-      if (item.note) row.append(" ", el("span", item.note, "note"));
-      if (item.el) row.addEventListener("click", () => focusItem(item));
-      else row.disabled = true;
-      panel.append(row);
-    }
-  }
-  const close = el("button", "Close");
-  close.addEventListener("click", () => panel.remove());
-  panel.append(close);
-  ensure().summary.replaceChildren(panel);
 }
 
 const chipFor = new Map<Element, HTMLElement>();

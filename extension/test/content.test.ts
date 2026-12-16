@@ -239,24 +239,6 @@ describe("button", () => {
   });
 });
 
-describe("summary", () => {
-  test("groups and scroll on click, never a page click", async () => {
-    const clicks = vi.spyOn(HTMLElement.prototype, "click");
-    await start(window, makeSend());
-    const fillClick = buttons()[0];
-    fillClick.click();
-    await flush();
-    clicks.mockClear();
-    for (const g of ["Filled", "Guessed", "Attached", "Suggested", "Needs you"]) expect(text()).toContain(g);
-    const phone = button(/phone/i) as HTMLButtonElement;
-    expect(phone).toBeTruthy();
-    phone.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: "center" });
-    expect(document.activeElement).toBe(document.getElementById("ph"));
-    expect(clicks).not.toHaveBeenCalled();
-  });
-});
-
 describe("answers", () => {
   const fillPage = async (send: ReturnType<typeof makeSend>) => {
     await start(window, send);
