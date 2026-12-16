@@ -1,6 +1,6 @@
 import { ADAPTERS, adapterFor } from "../adapters/registry";
 import type { Adapter } from "../adapters/types";
-import { fill, type FillDeps, type Summary } from "../fill/engine";
+import { fill, type FillDeps } from "../fill/engine";
 import type { PageMap, QuestionSlot, Target } from "../fill/pagemap";
 import { guessPage, looksLikeApplication } from "../guesser/guess";
 import { fromBase64 } from "../shared/bytes";
@@ -10,7 +10,7 @@ import type { Kit } from "../shared/kit";
 import { clearSubmitted, detectSent, rememberAdapter, rememberedAdapterName, watchSubmit } from "./applied";
 import { pickOption } from "./combobox";
 import { checkRadio, isCombobox, isEmpty, selectOption, setValue } from "./dom";
-import { inUi, showApplied, showButton, showSuggestion, showSummary } from "./ui";
+import { inUi, showApplied, showButton, showSuggestion } from "./ui";
 
 type Send = (m: Msg) => Promise<Result<any>>;
 
@@ -120,8 +120,7 @@ export async function start(win: Window, rawSend: Send): Promise<void> {
       const kit = k.value as Kit;
       const a = adapter();
       const map = a ? a.map(doc) : guessPage(doc);
-      const summary = await fill(map, kit, depsFor(current, kit));
-      showSummary(summary);
+      await fill(map, kit, depsFor(current, kit));
       showButton(label, () => void runFill(match), false);
     } catch {
       showButton(errorText({ kind: "internal" }), () => void runFill(match), false);
