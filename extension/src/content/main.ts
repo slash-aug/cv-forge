@@ -5,12 +5,12 @@ import type { PageMap, QuestionSlot, Target } from "../fill/pagemap";
 import { guessPage, looksLikeApplication } from "../guesser/guess";
 import { fromBase64 } from "../shared/bytes";
 import { isLinkedInHost } from "../shared/linkedin";
-import { errorText, type ApiError, type Match, type Msg, type Result } from "../shared/messages";
+import { errorText, type Match, type Msg, type Result } from "../shared/messages";
 import type { Kit } from "../shared/kit";
 import { clearSubmitted, detectSent, rememberAdapter, rememberedAdapterName, watchSubmit } from "./applied";
 import { pickOption } from "./combobox";
 import { checkRadio, isCombobox, isEmpty, selectOption, setValue } from "./dom";
-import { inUi, offerSave, showApplied, showButton, showSuggestion, showSummary, type SaveResult } from "./ui";
+import { inUi, showApplied, showButton, showSuggestion, showSummary } from "./ui";
 
 type Send = (m: Msg) => Promise<Result<any>>;
 
@@ -36,19 +36,6 @@ function useAnswer(target: Target, answer: string): void {
   else if (target instanceof HTMLInputElement && isCombobox(target)) void pickOption(target, answer);
   else if (target instanceof HTMLSelectElement) selectOption(target, answer);
   else setValue(target, answer);
-}
-
-function findingMessages(error: ApiError): string[] {
-  if (error.kind === "http" && typeof error.body === "object" && error.body !== null) {
-    const findings = (error.body as { findings?: unknown }).findings;
-    if (Array.isArray(findings)) {
-      const msgs = findings
-        .map((f) => (f as { message?: unknown } | null)?.message)
-        .filter((m): m is string => typeof m === "string");
-      if (msgs.length > 0) return msgs;
-    }
-  }
-  return [errorText(error)];
 }
 
 /** The form holding the mapped controls, if the page has one. */
@@ -135,7 +122,6 @@ export async function start(win: Window, rawSend: Send): Promise<void> {
       const map = a ? a.map(doc) : guessPage(doc);
       const summary = await fill(map, kit, depsFor(current, kit));
       showSummary(summary);
-      offerSaves(map, summary, current);
       showButton(label, () => void runFill(match), false);
     } catch {
       showButton(errorText({ kind: "internal" }), () => void runFill(match), false);
@@ -164,19 +150,6 @@ export async function start(win: Window, rawSend: Send): Promise<void> {
       showSuggestion(slot, answer, () => useAnswer(slot.el, answer));
     },
   });
-
-  const offerSaves = (map: PageMap, summary: Summary, current: string): void => {
-    for (const item of summary.needsYou) {
-      if (item.note !== "no saved answer") continue;
-      const slot = map.questions.find((q) => first(q.el) === item.el);
-      if (!slot) continue;
-      offerSave(slot, async (): Promise<SaveResult> => {
-        const field = first(slot.el) as HTMLInputElement | HTMLTextAreaElement;
-        const r = await send({ type: "saveAnswer", slug: current, question: slot.label, answer: field.value.trim() });
-        return r.ok ? { saved: true } : { saved: false, messages: findingMessages(r.error) };
-      });
-    }
-  };
 
   const buttonLabel = (match: Match): string => {
     const job = match.candidates.find((c) => c.slug === slug);

@@ -30,7 +30,6 @@ function makeSend(over: Partial<Record<Msg["type"], Handler>> = {}) {
     kit: () => ({ ok: true, value: kit }),
     bank: () => ({ ok: true, value: null }),
     pdf: () => ({ ok: true, value: { name: "cv.pdf", base64: btoa("%PDF-1.4") } }),
-    saveAnswer: () => ({ ok: true, value: { saved: true } }),
     markApplied: () => ({ ok: true, value: { status: "applied" } }),
   };
   const handlers = { ...base, ...over } as Record<string, Handler>;
@@ -265,94 +264,6 @@ describe("answers", () => {
     await flush();
   };
   const why = () => document.getElementById("why") as HTMLTextAreaElement;
-  const typeAndBlur = (v: string) => {
-    why().value = v;
-    why().dispatchEvent(new Event("blur"));
-  };
-
-  test("save offer posts on click only", async () => {
-    const send = makeSend();
-    await fillPage(send);
-    expect(button(/save answer/i)).toBeUndefined();
-    typeAndBlur("Because of the team.");
-    expect(sent(send, "saveAnswer")).toHaveLength(0);
-    button(/save answer/i)?.click();
-    await flush();
-    expect(sent(send, "saveAnswer")[0]).toEqual({
-      type: "saveAnswer", slug: kit.slug, question: "Why Example Corp?", answer: "Because of the team.",
-    });
-    expect(text()).toContain("Saved");
-  });
-
-  test("no offer when the field is still empty", async () => {
-    await fillPage(makeSend());
-    typeAndBlur("  ");
-    expect(button(/save answer/i)).toBeUndefined();
-  });
-
-  test("audit failure shows each finding inline and nothing else", async () => {
-    const body = {
-      error: "audit-secret-code",
-      findings: [
-        { kind: "number", ref: "7", message: "7 is not in master" },
-        { kind: "term", ref: "x", message: "Mentions a confidential term" },
-      ],
-    };
-    const send = makeSend({ saveAnswer: () => ({ ok: false, error: { kind: "http", status: 422, body } }) });
-    await fillPage(send);
-    typeAndBlur("I led 7 teams.");
-    button(/save answer/i)?.click();
-    await flush();
-    expect(text()).toContain("7 is not in master");
-    expect(text()).toContain("Mentions a confidential term");
-    expect(text()).not.toContain("audit-secret-code");
-    expect(text()).not.toContain("Saved");
-  });
-
-  test("a rejecting saveAnswer re-enables Save and shows the error", async () => {
-    const send = makeSend({ saveAnswer: () => { throw new Error("Receiving end does not exist"); } });
-    await fillPage(send);
-    typeAndBlur("Because.");
-    const save = button(/save answer/i) as HTMLButtonElement;
-    save.click();
-    await flush();
-    expect(save.disabled).toBe(false);
-    expect(text()).toContain(errorText({ kind: "internal" }));
-  });
-
-  test("one offer per field: a second blur replaces the chip", async () => {
-    await fillPage(makeSend());
-    typeAndBlur("One.");
-    typeAndBlur("Two.");
-    expect(ui().querySelectorAll(".chip")).toHaveLength(1);
-  });
-
-  test("after Saved the offer goes away and does not come back", async () => {
-    vi.useFakeTimers();
-    const send = makeSend();
-    await fillPage(send);
-    typeAndBlur("Because.");
-    button(/save answer/i)?.click();
-    await flush();
-    expect(text()).toContain("Saved");
-    await vi.advanceTimersByTimeAsync(2500);
-    expect(ui().querySelectorAll(".chip")).toHaveLength(0);
-    typeAndBlur("Because again.");
-    expect(button(/save answer/i)).toBeUndefined();
-  });
-
-  test("a second fill saves under the new closure, with one offer", async () => {
-    const send = makeSend();
-    await fillPage(send);
-    buttons()[0].click();
-    await flush();
-    typeAndBlur("Again.");
-    expect(ui().querySelectorAll(".chip")).toHaveLength(1);
-    button(/save answer/i)?.click();
-    await flush();
-    expect(sent(send, "saveAnswer")).toHaveLength(1);
-  });
-
   test("use saved answer: typing removes the chip", async () => {
     const send = makeSend({ bank: () => ({ ok: true, value: { question: "q", answer: "Great mission." } }) });
     await fillPage(send);

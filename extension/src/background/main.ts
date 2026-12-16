@@ -92,8 +92,6 @@ export function createHandler(api: Api) {
       }
       case "bank":
         return api.bank(msg.q, msg.lang);
-      case "saveAnswer":
-        return api.saveAnswer(msg.slug, msg.question, msg.answer);
       case "markApplied":
         return api.markApplied(msg.slug);
       case "setToken":
